@@ -1,0 +1,43 @@
+name: Build Dunumi Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "*.zip"
+      - ".github/workflows/android.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Extract and build
+        run: |
+          ARCHIVE="$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
+          test -n "$ARCHIVE"
+          mkdir -p source
+          unzip -q "$ARCHIVE" -d source
+          PROJECT_DIR="$(find source -name settings.gradle.kts -printf '%h\n' | head -n 1)"
+          test -n "$PROJECT_DIR"
+          gradle -p "$PROJECT_DIR" assembleDebug
+          mkdir -p output
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" output/
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dunumi-debug-APK
+          path: output/app-debug.apk
