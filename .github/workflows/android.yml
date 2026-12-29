@@ -23,6 +23,8 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
       - name: Extract and build
         run: |
@@ -32,7 +34,18 @@ jobs:
           unzip -q "$ARCHIVE" -d source
           PROJECT_DIR="$(find source -name settings.gradle.kts -printf '%h\n' | head -n 1)"
           test -n "$PROJECT_DIR"
-          gradle -p "$PROJECT_DIR" assembleDebug
+
+          cat > /tmp/java17.gradle <<'EOF'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                  sourceCompatibility = '17'
+                  targetCompatibility = '17'
+              }
+          }
+          EOF
+
+          gradle -I /tmp/java17.gradle -p "$PROJECT_DIR" assembleDebug
+
           mkdir -p output
           cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" output/
 
